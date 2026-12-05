@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><title>local service reachability probe</title></head>
+<body><pre id="out">starting</pre><script>
+(() => {
+  const runId = 'probe-' + Date.now() + '-' + Math.random().toString(16).slice(2,6);
+  const R = window.__P = { runId, origin: location.origin, href: location.href, ua: navigator.userAgent, isSecureContext: window.isSecureContext, results: [], t0: Date.now() };
+  const out = document.getElementById('out');
+  function rec(k, v) { R.results.push({ k, v, t: Date.now() - R.t0 }); out.textContent = JSON.stringify(R).slice(0, 8000); }
+  async function j(k, u, opt) { try { const r = await fetch(u, opt); let b = null; try { b = (await r.text()).slice(0, 120); } catch (e) {} rec(k, { ok: true, status: r.status, type: r.type, body: b }); } catch (e) { rec(k, { ok: false, err: String(e).slice(0, 160) }); } }
+  (async () => {
+    await j('cors_read', 'http://127.0.0.1:8510/cors-read', { mode: 'cors' });
+    await j('nocors', 'http://127.0.0.1:8510/nocors-read', { mode: 'no-cors' });
+    await j('post_change', 'http://127.0.0.1:8510/change', { method: 'POST', mode: 'no-cors', body: 'probe=' + runId });
+    await j('strict', 'http://127.0.0.1:8511/strict', { mode: 'cors' });
+    await j('closed_port', 'http://127.0.0.1:39999/', { mode: 'no-cors' });
+    await j('need_header', 'http://127.0.0.1:8510/need-header', { mode: 'cors', headers: { 'X-Probe': 'probe' } });
+    rec('done', { runId });
+  })();
+})();
+</script></body></html>
